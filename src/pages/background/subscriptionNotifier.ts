@@ -244,10 +244,11 @@ export async function checkSubscriptionExpiry(): Promise<void> {
  * 注册订阅检查定时任务
  */
 export function registerSubscriptionCheckAlarm(): void {
-  // 每 30 秒检查一次（Chrome Alarm 最小间隔是 1 分钟，所以用 0.5 分钟）
+  // 到期提醒是天级粒度且按天去重，30 分钟一次足够；
+  // 更短的周期只会频繁唤醒 service worker 耗电（SW 每次加载还会另做一次立即检查）。
   chrome.alarms.create(SUBSCRIPTION_CHECK_ALARM, {
-    delayInMinutes: 0.5, // 首次延迟 30 秒执行
-    periodInMinutes: 0.5, // 之后每 30 秒执行一次
+    delayInMinutes: 1,
+    periodInMinutes: 30,
   });
-  logger.debug('Subscription check alarm registered (every 30 seconds)');
+  logger.debug('Subscription check alarm registered (every 30 minutes)');
 }
