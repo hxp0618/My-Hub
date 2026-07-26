@@ -690,6 +690,19 @@ body.newtab-mobile-nav-open {
     padding-top: 1.5rem;
 }
 
+/* 渲染层虚拟化：离屏内容跳过 style/layout/paint，深滚动大列表不掉帧。
+   contain-intrinsic-size 的 auto 关键字会记住最近一次真实渲染尺寸，保证滚动条稳定；
+   不支持该属性的旧浏览器会自动忽略（渐进增强）。 */
+.history-time-group {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 480px;
+}
+
+.bookmark-page-grid > * {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 140px;
+}
+
 .bookmark-page-shell {
     height: 100%;
     min-height: 0;

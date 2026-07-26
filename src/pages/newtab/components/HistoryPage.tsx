@@ -123,6 +123,9 @@ export const HistoryPage: React.FC = () => {
     );
   };
 
+  // Set 查找避免每张卡片 O(n) 的 includes 扫描
+  const selectedItemSet = useMemo(() => new Set(selectedItems), [selectedItems]);
+
   const groupedHistory = useMemo(() => {
     const isAllMode = filters.startTime === 0;
     return historyItems.reduce((acc, item) => {
@@ -406,7 +409,7 @@ export const HistoryPage: React.FC = () => {
                 : timeKey;
               
               return (
-                <div key={timeKey}>
+                <div key={timeKey} className="history-time-group">
                   {/* Neo-Brutalism 风格时间组标题 */}
                   <div className="flex items-center gap-3 mb-5">
                     <div className="w-10 h-10 flex items-center justify-center bg-[color:var(--nb-accent-yellow)] border-2 border-[color:var(--nb-border)] shadow-[var(--nb-shadow-sm)]">
@@ -430,7 +433,7 @@ export const HistoryPage: React.FC = () => {
                         visitCount={item.visitCount}
                         timeLabel={format(new Date(item.lastVisitTime), 'p')}
                         isMultiSelectMode={isMultiSelectMode}
-                        isSelected={selectedItems.includes(item.url)}
+                        isSelected={selectedItemSet.has(item.url)}
                         onSelect={() => toggleSelection(item.url)}
                       />
                     ))}
