@@ -76,7 +76,7 @@ describe('llmService request errors', () => {
       [{ role: 'user', content: 'hello' }],
       { onUpdate: vi.fn(), onFinish: vi.fn(), onError },
       undefined,
-      { stream: false }
+      { stream: false, maxRetries: 0 }
     );
 
     const error = onError.mock.calls[0][0] as LLMServiceError;
@@ -84,6 +84,160 @@ describe('llmService request errors', () => {
     expect(error.code).toBe('apiRequestFailed');
     expect(error.status).toBe(500);
     expect(error.message).not.toContain('raw provider secret stack trace');
+  });
+
+  it('surfaces structured provider error messages as error detail', async () => {
+    const onError = vi.fn();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      text: async () => JSON.stringify({ error: { message: 'Invalid API key provided' } }),
+    }));
+
+    await sendMessage(
+      [{ role: 'user', content: 'hello' }],
+      { onUpdate: vi.fn(), onFinish: vi.fn(), onError },
+      undefined,
+      { stream: false }
+    );
+
+    const error = onError.mock.calls[0][0] as LLMServiceError;
+    expect(error.code).toBe('apiRequestFailed');
+    expect(error.status).toBe(401);
+    expect(error.detail).toBe('Invalid API key provided');
+    expect(error.message).toContain('Invalid API key provided');
+  });
+
+  it('retries retryable HTTP failures with backoff and eventually succeeds', async () => {
+    vi.useFakeTimers();
+    try {
+      const onFinish = vi.fn();
+      const onError = vi.fn();
+      const fetchMock = vi.fn()
+        .mockResolvedValueOnce({ ok: false, status: 429, text: async () => '' })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({ choices: [{ message: { content: 'recovered' } }] }),
+        });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const promise = sendMessage(
+        [{ role: 'user', content: 'hello' }],
+        { onUpdate: vi.fn(), onFinish, onError },
+        undefined,
+        { stream: false }
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      await promise;
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(onFinish).toHaveBeenCalledWith('recovered');
+      expect(onError).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not retry non-retryable HTTP failures', async () => {
+    const onError = vi.fn();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      text: async () => '',
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await sendMessage(
+      [{ role: 'user', content: 'hello' }],
+      { onUpdate: vi.fn(), onFinish: vi.fn(), onError },
+      undefined,
+      { stream: false }
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((onError.mock.calls[0][0] as LLMServiceError).code).toBe('apiRequestFailed');
+  });
+
+  it('aborts hung requests with a timeout error', async () => {
+    const onError = vi.fn();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      const signal = init?.signal;
+      if (signal?.aborted) {
+        reject(new DOMException('Aborted', 'AbortError'));
+        return;
+      }
+      signal?.addEventListener('abort', () => {
+        reject(new DOMException('Aborted', 'AbortError'));
+      });
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await sendMessage(
+      [{ role: 'user', content: 'hello' }],
+      { onUpdate: vi.fn(), onFinish: vi.fn(), onError },
+      undefined,
+      { stream: true, requestTimeoutMs: 20, maxRetries: 0 }
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((onError.mock.calls[0][0] as LLMServiceError).code).toBe('timeout');
+  });
+
+  it('does not retry once stream content has been delivered', async () => {
+    const onUpdate = vi.fn();
+    const onError = vi.fn();
+    const encoder = new TextEncoder();
+    let pullCount = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pullCount++;
+        if (pullCount === 1) {
+          controller.enqueue(encoder.encode(delta('Hello')));
+          return;
+        }
+        controller.error(new TypeError('connection reset mid-stream'));
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, body });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await sendMessage(
+      [{ role: 'user', content: 'hello' }],
+      { onUpdate, onFinish: vi.fn(), onError },
+      undefined,
+      { stream: true }
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onUpdate).toHaveBeenCalledWith('Hello');
+    expect(onError).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays silent on user-initiated aborts', async () => {
+    const onError = vi.fn();
+    const onFinish = vi.fn();
+    const controller = new AbortController();
+    controller.abort();
+    const fetchMock = vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      if (init?.signal?.aborted) {
+        reject(new DOMException('Aborted', 'AbortError'));
+        return;
+      }
+      init?.signal?.addEventListener('abort', () => {
+        reject(new DOMException('Aborted', 'AbortError'));
+      });
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await sendMessage(
+      [{ role: 'user', content: 'hello' }],
+      { onUpdate: vi.fn(), onFinish, onError },
+      controller.signal,
+      { stream: false }
+    );
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(onFinish).not.toHaveBeenCalled();
   });
 
   it('uses a stable stream error when response body is missing', async () => {
@@ -113,7 +267,7 @@ describe('llmService request errors', () => {
       [{ role: 'user', content: 'hello' }],
       { onUpdate: vi.fn(), onFinish: vi.fn(), onError },
       undefined,
-      { stream: false }
+      { stream: false, maxRetries: 0 }
     );
 
     const error = onError.mock.calls[0][0] as LLMServiceError;

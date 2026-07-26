@@ -729,6 +729,8 @@
       "promptApiUnavailable": "浏览器内置 AI 不可用",
       "geminiUnavailable": "浏览器内置 AI 当前不可用，已尝试切换到云端模型",
       "apiRequestFailed": "LLM 请求失败，状态码：{{status}}",
+   "apiRequestFailedWithDetail": "LLM 请求失败，状态码：{{status}}，服务端信息：{{detail}}",
+   "timeout": "LLM 请求超时，请稍后重试",
       "streamUnavailable": "LLM 响应流不可用，请稍后重试",
       "invalidResponse": "LLM 响应格式无效",
       "networkError": "LLM 网络请求失败，请检查 API 地址或网络连接",

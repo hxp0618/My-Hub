@@ -729,6 +729,8 @@
       "promptApiUnavailable": "Browser built-in AI is unavailable",
       "geminiUnavailable": "Browser built-in AI is currently unavailable. Falling back to the cloud model.",
       "apiRequestFailed": "LLM request failed with status {{status}}.",
+   "apiRequestFailedWithDetail": "LLM request failed with status {{status}}: {{detail}}",
+   "timeout": "LLM request timed out. Please try again.",
       "streamUnavailable": "LLM response stream is unavailable. Please try again later.",
       "invalidResponse": "LLM response format is invalid.",
       "networkError": "LLM network request failed. Please check the API URL or network connection.",
