@@ -1,3 +1,8 @@
+/**
+ * 「AI 设计文件夹结构」prompt（AutoOrganizeModal 使用）。
+ * 输入整棵书签树摘要，输出全新的嵌套文件夹层级（不含书签）。
+ * 注意与 bookmarkOrganizePrompts.ts 区分：后者是"逐书签打标签 + 归入现有文件夹"。
+ */
 export const getBookmarkOrganizationSystemPrompt = (existingFoldersJson: string): string => {
   return `你是一位专业的书签整理专家。你的任务是根据用户提供的书签列表，设计一个清晰、逻辑性强的文件夹结构。
 

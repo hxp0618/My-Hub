@@ -1,3 +1,8 @@
+/**
+ * 「AI 批量整理书签」prompt（bookmarkOrganizeService 使用）。
+ * 输入一批书签（标题 + URL），输出每个书签的标签建议与应归入的现有文件夹。
+ * 注意与 bookmarkOrganizationPrompts.ts 区分：后者是"设计全新文件夹层级结构"。
+ */
 export const getBookmarkOrganizeSystemPrompt = (existingTags: string[], existingFoldersJson: string): string => {
   const existingTagsText = existingTags.length > 0 ? existingTags.join(', ') : '无';
 

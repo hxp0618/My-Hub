@@ -32,8 +32,8 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Test
-        run: npm test -- --run
+      - name: Test (with coverage gate)
+        run: npm run test:coverage
 
       - name: Build Chrome
         run: npm run build:chrome

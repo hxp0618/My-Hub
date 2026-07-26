@@ -441,16 +441,6 @@ export class ScheduledTaskService {
   }
 
   /**
-   * 获取任务执行历史（同步方法，从 localStorage 读取）
-   * @param taskId 可选的任务 ID
-   * @returns 执行历史列表
-   * @deprecated 使用 getExecutionHistoryAsync 代替
-   */
-  getExecutionHistory(taskId?: string): TaskExecutionRecord[] {
-    return this.storage.loadExecutionHistory(taskId);
-  }
-
-  /**
    * 获取任务执行历史（异步方法，从 chrome.storage.local 读取）
    * @param taskId 可选的任务 ID
    * @returns 执行历史列表
