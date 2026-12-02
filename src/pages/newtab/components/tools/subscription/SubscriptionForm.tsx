@@ -4,6 +4,7 @@
  */
 import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NumberInput } from '../../../../../components/NumberInput';
 import {
   Subscription,
   SubscriptionType,
@@ -258,14 +259,14 @@ export const SubscriptionForm: React.FC<SubscriptionFormProps> = ({
         <label className="block text-sm font-medium nb-text mb-1">
           {t('tools.subscriptionManager.subscription.reminderDays')}
         </label>
-        <input
-          type="number"
-          min="0"
-          max="365"
+        <NumberInput
+          min={0}
+          max={MAX_SUBSCRIPTION_REMINDER_DAYS}
           value={reminderDays}
-          onChange={(e) => {
+          fallback={defaultReminderDays}
+          onChange={(nextValue) => {
             setReminderDays((currentValue) => (
-              parseSubscriptionReminderDays(e.target.value, currentValue)
+              parseSubscriptionReminderDays(nextValue, currentValue)
             ));
           }}
           className="nb-input w-full"

@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ToolCard } from '../../../../components/ToolCard';
+import { NumberInput } from '../../../../components/NumberInput';
 import { TOOL_METADATA, ToolId, ToolComponentProps } from '../../../../types/tools';
 import { useCopyToClipboard } from '../../../../hooks/useCopyToClipboard';
 
@@ -121,9 +122,13 @@ export const LoremIpsumTool: React.FC<ToolComponentProps> = ({ isExpanded, onTog
           </div>
           <div className="flex items-center gap-2">
             <label className="text-sm nb-text-secondary">{t('tools.loremIpsum.count')}:</label>
-            <input type="number" min={LOREM_MIN_COUNT} max={getLoremMaxCount(mode)} value={count}
-              onChange={e => setCount(parseLoremCountInput(e.target.value, mode, count))}
-              className="nb-input w-20 text-sm" />
+            <NumberInput
+              min={LOREM_MIN_COUNT}
+              max={getLoremMaxCount(mode)}
+              value={count}
+              onChange={nextValue => setCount(normalizeLoremCount(nextValue, mode, count))}
+              className="nb-input w-20 text-sm"
+            />
           </div>
           <div className="flex items-center gap-2">
             <label className="text-sm nb-text-secondary">{t('tools.loremIpsum.language')}:</label>

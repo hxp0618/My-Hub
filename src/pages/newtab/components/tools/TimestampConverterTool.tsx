@@ -183,6 +183,7 @@ export const TimestampConverterTool: React.FC<ToolComponentProps> = ({
 
   // 新增：日期边界相关状态
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+  const [datePickerDraft, setDatePickerDraft] = useState<string | null>(null);
   const [dateBoundary, setDateBoundary] = useState<DateBoundary | null>(null);
 
   // 实时更新当前时间戳
@@ -208,6 +209,7 @@ export const TimestampConverterTool: React.FC<ToolComponentProps> = ({
 
   // 快速日期选择处理
   const handleQuickDateSelect = useCallback((option: QuickDateOption) => {
+    setDatePickerDraft(null);
     setSelectedDate(getQuickDate(option));
   }, []);
 
@@ -384,11 +386,22 @@ export const TimestampConverterTool: React.FC<ToolComponentProps> = ({
             </label>
             <input
               type="date"
-              value={formatLocalDateInput(selectedDate)}
+              value={datePickerDraft ?? formatLocalDateInput(selectedDate)}
               onChange={(e) => {
-                const nextDate = parseLocalDateInput(e.target.value);
-                if (nextDate) setSelectedDate(nextDate);
+                const rawValue = e.target.value;
+                if (!rawValue) {
+                  setDatePickerDraft('');
+                  return;
+                }
+                const nextDate = parseLocalDateInput(rawValue);
+                if (nextDate) {
+                  setDatePickerDraft(null);
+                  setSelectedDate(nextDate);
+                } else {
+                  setDatePickerDraft(rawValue);
+                }
               }}
+              onBlur={() => setDatePickerDraft(null)}
               className="nb-input w-full text-sm"
             />
           </div>

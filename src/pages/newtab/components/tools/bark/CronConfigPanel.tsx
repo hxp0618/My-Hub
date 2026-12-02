@@ -5,6 +5,7 @@
 
 import React, { useState, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { NumberInput } from '../../../../../components/NumberInput';
 import {
   CronField,
   FieldConfig,
@@ -142,21 +143,21 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({
           <span className="text-sm nb-text">{t('tools.cronBuilder.modes.range')}</span>
           {config.mode === 'range' && (
             <div className="flex items-center gap-1 ml-2">
-              <input
-                type="number"
+              <NumberInput
                 min={min}
                 max={max}
                 value={config.rangeStart ?? min}
-                onChange={e => updateRange(parseCronFieldInput(e.target.value, min, max, config.rangeStart ?? min))}
+                fallback={min}
+                onChange={nextValue => updateRange(parseCronFieldInput(nextValue, min, max, config.rangeStart ?? min))}
                 className="w-14 px-2 py-1 text-xs nb-input"
               />
               <span className="nb-text">-</span>
-              <input
-                type="number"
+              <NumberInput
                 min={min}
                 max={max}
                 value={config.rangeEnd ?? max}
-                onChange={e => updateRange(undefined, parseCronFieldInput(e.target.value, min, max, config.rangeEnd ?? max))}
+                fallback={max}
+                onChange={nextValue => updateRange(undefined, parseCronFieldInput(nextValue, min, max, config.rangeEnd ?? max))}
                 className="w-14 px-2 py-1 text-xs nb-input"
               />
             </div>
@@ -176,21 +177,21 @@ const FieldConfigPanel: React.FC<FieldConfigPanelProps> = ({
           {config.mode === 'step' && (
             <div className="flex items-center gap-1 ml-2">
               <span className="text-xs nb-text-secondary">{t('tools.cronBuilder.stepStart')}:</span>
-              <input
-                type="number"
+              <NumberInput
                 min={min}
                 max={max}
                 value={config.stepStart ?? min}
-                onChange={e => updateStep(parseCronFieldInput(e.target.value, min, max, config.stepStart ?? min))}
+                fallback={min}
+                onChange={nextValue => updateStep(parseCronFieldInput(nextValue, min, max, config.stepStart ?? min))}
                 className="w-14 px-2 py-1 text-xs nb-input"
               />
               <span className="text-xs nb-text-secondary">/{t('tools.cronBuilder.stepInterval')}:</span>
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={max - min + 1}
                 value={config.stepInterval ?? 1}
-                onChange={e => updateStep(undefined, parseCronFieldInput(e.target.value, 1, max - min + 1, config.stepInterval ?? 1))}
+                fallback={1}
+                onChange={nextValue => updateStep(undefined, parseCronFieldInput(nextValue, 1, max - min + 1, config.stepInterval ?? 1))}
                 className="w-14 px-2 py-1 text-xs nb-input"
               />
             </div>
@@ -394,6 +395,7 @@ export const CronConfigPanel: React.FC<CronConfigPanelProps> = ({
         style={{ backgroundColor: 'var(--nb-bg-card)' }}
       >
         <FieldConfigPanel
+          key={activeTab}
           field={activeTab}
           config={fieldConfigs[activeTab]}
           metadata={currentFieldMeta}

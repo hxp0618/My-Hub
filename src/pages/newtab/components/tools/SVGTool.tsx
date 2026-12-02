@@ -6,6 +6,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ToolComponentProps } from '../../../../types/tools';
+import { NumberInput } from '../../../../components/NumberInput';
 import {
   ExportFormat,
   ExportOptions,
@@ -25,6 +26,7 @@ import {
   readSVGFile,
   calculateAspectRatio,
   downloadImage,
+  MAX_SVG_EXPORT_DIMENSION,
   parseSVGExportDimension,
   parseSVGExportQuality,
 } from '../../../../services/svgService';
@@ -205,7 +207,7 @@ const SVGTool: React.FC<ToolComponentProps> = () => {
   }, []);
 
   // 处理自定义尺寸变化
-  const handleSizeChange = useCallback((dimension: 'width' | 'height', rawValue: string) => {
+  const handleSizeChange = useCallback((dimension: 'width' | 'height', rawValue: string | number) => {
     const value = parseSVGExportDimension(rawValue, exportOptions[dimension]);
     if (exportOptions.maintainAspectRatio && svgCode.trim()) {
       const info = parseSVGInfo(svgCode);
@@ -386,20 +388,20 @@ const SVGTool: React.FC<ToolComponentProps> = () => {
             {/* 自定义尺寸 */}
             {isCustomSize && (
               <div className="flex items-center gap-2">
-                <input
-                  type="number"
+                <NumberInput
                   value={exportOptions.width}
-                  onChange={(e) => handleSizeChange('width', e.target.value)}
+                  onChange={(nextWidth) => handleSizeChange('width', nextWidth)}
                   className="nb-input w-16 text-sm py-1 px-2"
-                  min="1"
+                  min={1}
+                  max={MAX_SVG_EXPORT_DIMENSION}
                 />
                 <span className="nb-text-secondary">×</span>
-                <input
-                  type="number"
+                <NumberInput
                   value={exportOptions.height}
-                  onChange={(e) => handleSizeChange('height', e.target.value)}
+                  onChange={(nextHeight) => handleSizeChange('height', nextHeight)}
                   className="nb-input w-16 text-sm py-1 px-2"
-                  min="1"
+                  min={1}
+                  max={MAX_SVG_EXPORT_DIMENSION}
                 />
                 <label className="flex items-center gap-1 text-xs nb-text-secondary">
                   <input

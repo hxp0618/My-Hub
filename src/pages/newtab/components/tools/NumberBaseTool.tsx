@@ -68,23 +68,44 @@ export const convertBase = (value: string, fromBase: BaseType): ConversionResult
   }
 };
 
+type BaseField = 'binary' | 'octal' | 'decimal' | 'hexadecimal';
+
 export const NumberBaseTool: React.FC<ToolComponentProps> = ({ isExpanded, onToggleExpand }) => {
   const { t } = useTranslation();
   const { copy } = useCopyToClipboard();
   const [values, setValues] = useState<ConversionResult>({
     binary: '', octal: '', decimal: '', hexadecimal: '', error: null,
   });
+  const [editingField, setEditingField] = useState<BaseField | null>(null);
+  const [draftValue, setDraftValue] = useState('');
 
-  const handleChange = useCallback((value: string, base: BaseType) => {
-    const result = convertBase(value, base);
+  const handleChange = useCallback((value: string, base: BaseType, field: BaseField) => {
+    setEditingField(field);
+    setDraftValue(value);
+    const result = convertBase(value.trim(), base);
     setValues(result);
   }, []);
 
+  const handleFocus = useCallback((field: BaseField) => {
+    if (editingField !== field) {
+      setEditingField(field);
+      setDraftValue(values[field]);
+    }
+  }, [editingField, values]);
+
+  const handleBlur = useCallback(() => {
+    if (!values.error) {
+      setEditingField(null);
+    }
+  }, [values.error]);
+
   const handleClear = () => {
     setValues({ binary: '', octal: '', decimal: '', hexadecimal: '', error: null });
+    setEditingField(null);
+    setDraftValue('');
   };
 
-  const bases: { key: BaseType; label: string; field: keyof ConversionResult }[] = [
+  const bases: { key: BaseType; label: string; field: BaseField }[] = [
     { key: 'bin', label: t('tools.numberBase.binary'), field: 'binary' },
     { key: 'oct', label: t('tools.numberBase.octal'), field: 'octal' },
     { key: 'dec', label: t('tools.numberBase.decimal'), field: 'decimal' },
@@ -113,13 +134,15 @@ export const NumberBaseTool: React.FC<ToolComponentProps> = ({ isExpanded, onTog
               <div className="flex gap-2">
                 <input
                   type="text"
-                  value={values[field] as string}
-                  onChange={e => handleChange(e.target.value, key)}
+                  value={editingField === field ? draftValue : values[field]}
+                  onFocus={() => handleFocus(field)}
+                  onChange={e => handleChange(e.target.value, key, field)}
+                  onBlur={handleBlur}
                   placeholder={t('tools.numberBase.inputPlaceholder')}
                   className="nb-input flex-1 font-mono text-sm"
                 />
                 <button
-                  onClick={() => copy(values[field] as string)}
+                  onClick={() => copy(values[field])}
                   disabled={!values[field]}
                   className="nb-btn nb-btn-ghost text-sm"
                 >

@@ -249,6 +249,8 @@ const getContrastLabelKey = (ratio: number): string => {
   return 'tools.colorConverter.contrastFail';
 };
 
+type ColorTextField = 'hex' | 'rgb' | 'hsl' | 'rgba';
+
 /**
  * 颜色转换器工具组件
  */
@@ -260,13 +262,13 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
 }) => {
   const { t } = useTranslation();
   const { copy } = useCopyToClipboard();
-  const [hex, setHex] = useState('#3b82f6');
   const [rgb, setRgb] = useState<RGB>({ r: 59, g: 130, b: 246 });
   const [alpha, setAlpha] = useState(1);
   const [hsl, setHsl] = useState<HSL>({ h: 217, s: 91, l: 60 });
   const [contrastBackground, setContrastBackground] = useState<RGB>({ r: 255, g: 255, b: 255 });
   const [error, setError] = useState<string | null>(null);
-  const [, setActiveInput] = useState<'hex' | 'rgb' | 'rgba' | 'hsl' | 'picker' | 'alpha'>('hex');
+  const [editingField, setEditingField] = useState<ColorTextField | null>(null);
+  const [draftValue, setDraftValue] = useState('');
 
   const currentRgba: RGBA = { ...rgb, a: alpha };
   const colorCss = rgbaToCss(currentRgba);
@@ -274,13 +276,15 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
   const contrastRatio = calculateContrastRatio(contrastForeground, contrastBackground);
   const contrastBackgroundHex = rgbToHex(contrastBackground);
   const displayHex = alpha < 1 ? rgbaToHex(currentRgba) : rgbToHex(rgb);
+  const displayRgb = `${rgb.r}, ${rgb.g}, ${rgb.b}`;
+  const displayHsl = `${hsl.h}, ${hsl.s}%, ${hsl.l}%`;
+  const displayRgba = `${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha}`;
 
   // 从 HEX 更新其他值
   const updateFromHex = useCallback((value: string) => {
     const parsed = hexToRgba(value);
     if (parsed) {
       const rgbValue = { r: parsed.r, g: parsed.g, b: parsed.b };
-      setHex(parsed.a < 1 ? rgbaToHex(parsed) : rgbToHex(parsed));
       setRgb(rgbValue);
       setAlpha(parsed.a);
       setHsl(rgbToHsl(rgbValue));
@@ -292,32 +296,68 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
 
   // 从 RGB 更新其他值
   const updateFromRgb = useCallback((value: RGB) => {
-    setHex(alpha < 1 ? rgbaToHex({ ...value, a: alpha }) : rgbToHex(value));
     setHsl(rgbToHsl(value));
     setError(null);
-  }, [alpha]);
+  }, []);
 
   // 从 HSL 更新其他值
   const updateFromHsl = useCallback((value: HSL) => {
     const rgbValue = hslToRgb(value);
     setRgb(rgbValue);
-    setHex(alpha < 1 ? rgbaToHex({ ...rgbValue, a: alpha }) : rgbToHex(rgbValue));
     setError(null);
-  }, [alpha]);
+  }, []);
+
+  const handleFieldFocus = (field: ColorTextField, currentValue: string) => {
+    setEditingField(field);
+    setDraftValue(currentValue);
+  };
+
+  const handleFieldBlur = () => {
+    setEditingField(null);
+    setError(null);
+  };
+
+  const handleFieldKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      setEditingField(null);
+      setError(null);
+    }
+  };
 
   // 处理 HEX 输入
   const handleHexChange = (value: string) => {
-    setHex(value);
-    setActiveInput('hex');
-    const normalizedLength = value.trim().replace(/^#/, '').length;
-    if ([3, 4, 6, 8].includes(normalizedLength)) {
-      updateFromHex(value);
+    setEditingField('hex');
+    setDraftValue(value);
+
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setError(null);
+      return;
+    }
+
+    const normalized = trimmed.replace(/^#/, '');
+    if (!/^[0-9a-fA-F]*$/.test(normalized) || normalized.length > 8) {
+      setError(t('tools.colorConverter.invalidFormat'));
+      return;
+    }
+
+    if ([3, 4, 6, 8].includes(normalized.length)) {
+      updateFromHex(trimmed);
+    } else {
+      setError(null);
     }
   };
 
   // 处理 RGB 输入
   const handleRgbChange = (value: string) => {
-    setActiveInput('rgb');
+    setEditingField('rgb');
+    setDraftValue(value);
+
+    if (!value.trim()) {
+      setError(null);
+      return;
+    }
+
     const parsed = parseRgbString(value);
     if (parsed) {
       setRgb(parsed);
@@ -329,13 +369,19 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
 
   // 处理 RGBA 输入
   const handleRgbaChange = (value: string) => {
-    setActiveInput('rgba');
+    setEditingField('rgba');
+    setDraftValue(value);
+
+    if (!value.trim()) {
+      setError(null);
+      return;
+    }
+
     const parsed = parseRgbaString(value);
     if (parsed) {
       const rgbValue = { r: parsed.r, g: parsed.g, b: parsed.b };
       setRgb(rgbValue);
       setAlpha(parsed.a);
-      setHex(parsed.a < 1 ? rgbaToHex(parsed) : rgbToHex(parsed));
       setHsl(rgbToHsl(rgbValue));
       setError(null);
     } else {
@@ -345,7 +391,14 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
 
   // 处理 HSL 输入
   const handleHslChange = (value: string) => {
-    setActiveInput('hsl');
+    setEditingField('hsl');
+    setDraftValue(value);
+
+    if (!value.trim()) {
+      setError(null);
+      return;
+    }
+
     const parsed = parseHslString(value);
     if (parsed) {
       setHsl(parsed);
@@ -358,16 +411,15 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
   // 处理颜色选择器
   const handlePickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
-    setHex(value);
-    setActiveInput('picker');
+    setEditingField(null);
     updateFromHex(value);
   };
 
   const handleAlphaChange = (value: string) => {
     const nextAlpha = parseAlphaChannel(Number(value) / 100, alpha);
     setAlpha(nextAlpha);
-    setActiveInput('alpha');
-    setHex(nextAlpha < 1 ? rgbaToHex({ ...rgb, a: nextAlpha }) : rgbToHex(rgb));
+    setEditingField(null);
+    setError(null);
   };
 
   const handleContrastBackgroundChange = (value: string) => {
@@ -385,13 +437,13 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
     targetToolId: ToolId.COLOR_CONVERTER,
     onInvocationHandled,
     onApply: useCallback((nextInvocation) => {
+      setEditingField(null);
       const value = nextInvocation.input.trim();
       const parsedRgba = parseRgbaString(value);
       if (parsedRgba) {
         const rgbValue = { r: parsedRgba.r, g: parsedRgba.g, b: parsedRgba.b };
         setRgb(rgbValue);
         setAlpha(parsedRgba.a);
-        setHex(parsedRgba.a < 1 ? rgbaToHex(parsedRgba) : rgbToHex(parsedRgba));
         setHsl(rgbToHsl(rgbValue));
         setError(null);
         return;
@@ -471,8 +523,11 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
             <div className="flex gap-2">
               <input
                 type="text"
-                value={hex}
+                value={editingField === 'hex' ? draftValue : displayHex}
+                onFocus={() => handleFieldFocus('hex', displayHex)}
                 onChange={e => handleHexChange(e.target.value)}
+                onBlur={handleFieldBlur}
+                onKeyDown={handleFieldKeyDown}
                 placeholder={t('tools.colorConverter.hexAlphaPlaceholder')}
                 className="nb-input flex-1 font-mono text-sm"
               />
@@ -493,8 +548,11 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
             <div className="flex gap-2">
               <input
                 type="text"
-                value={`${rgb.r}, ${rgb.g}, ${rgb.b}`}
+                value={editingField === 'rgb' ? draftValue : displayRgb}
+                onFocus={() => handleFieldFocus('rgb', displayRgb)}
                 onChange={e => handleRgbChange(e.target.value)}
+                onBlur={handleFieldBlur}
+                onKeyDown={handleFieldKeyDown}
                 placeholder={t('tools.colorConverter.rgbPlaceholder')}
                 className="nb-input flex-1 font-mono text-sm"
               />
@@ -515,8 +573,11 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
             <div className="flex gap-2">
               <input
                 type="text"
-                value={`${hsl.h}, ${hsl.s}%, ${hsl.l}%`}
+                value={editingField === 'hsl' ? draftValue : displayHsl}
+                onFocus={() => handleFieldFocus('hsl', displayHsl)}
                 onChange={e => handleHslChange(e.target.value)}
+                onBlur={handleFieldBlur}
+                onKeyDown={handleFieldKeyDown}
                 placeholder={t('tools.colorConverter.hslPlaceholder')}
                 className="nb-input flex-1 font-mono text-sm"
               />
@@ -537,8 +598,11 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
             <div className="flex gap-2">
               <input
                 type="text"
-                value={`${rgb.r}, ${rgb.g}, ${rgb.b}, ${alpha}`}
+                value={editingField === 'rgba' ? draftValue : displayRgba}
+                onFocus={() => handleFieldFocus('rgba', displayRgba)}
                 onChange={e => handleRgbaChange(e.target.value)}
+                onBlur={handleFieldBlur}
+                onKeyDown={handleFieldKeyDown}
                 placeholder={t('tools.colorConverter.rgbaPlaceholder')}
                 className="nb-input flex-1 font-mono text-sm"
               />
@@ -565,7 +629,7 @@ export const ColorConverterTool: React.FC<ToolComponentProps> = ({
                 onChange={e => {
                   const newRgb = { ...rgb, [channel]: parseRgbChannel(e.target.value, rgb[channel]) };
                   setRgb(newRgb);
-                  setActiveInput('rgb');
+                  setEditingField(null);
                   updateFromRgb(newRgb);
                 }}
                 className="flex-1 accent-[var(--nb-accent-yellow)]"

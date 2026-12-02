@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ToolCard } from '../../../../components/ToolCard';
+import { NumberInput } from '../../../../components/NumberInput';
 import { TOOL_METADATA, ToolId, ToolComponentProps } from '../../../../types/tools';
 import { useCopyToClipboard } from '../../../../hooks/useCopyToClipboard';
 import { useToolInvocation } from '../../../../hooks/useToolInvocation';
@@ -252,12 +253,13 @@ export const RandomGeneratorTool: React.FC<ToolComponentProps> = ({
         return (
           <div className="flex items-center gap-2">
             <label className="text-sm nb-text-secondary">{t('tools.randomGenerator.length')}:</label>
-            <input
-              type="number"
+            <NumberInput
+              key="nanoid-length"
               min={1}
               max={64}
               value={nanoidLength}
-              onChange={e => setNanoidLength(parseClampedIntegerInput(e.target.value, 1, 64, 21))}
+              fallback={21}
+              onChange={setNanoidLength}
               className="nb-input w-20 text-sm"
             />
           </div>
@@ -268,12 +270,13 @@ export const RandomGeneratorTool: React.FC<ToolComponentProps> = ({
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <label className="text-sm nb-text-secondary">{t('tools.randomGenerator.length')}:</label>
-              <input
-                type="number"
+              <NumberInput
+                key="string-length"
                 min={1}
                 max={256}
                 value={stringLength}
-                onChange={e => setStringLength(parseClampedIntegerInput(e.target.value, 1, 256, 16))}
+                fallback={16}
+                onChange={setStringLength}
                 className="nb-input w-20 text-sm"
               />
             </div>
@@ -327,19 +330,21 @@ export const RandomGeneratorTool: React.FC<ToolComponentProps> = ({
             <div className="flex items-center gap-4 flex-wrap">
               <div className="flex items-center gap-2">
                 <label className="text-sm nb-text-secondary">{t('tools.randomGenerator.min')}:</label>
-                <input
-                  type="number"
+                <NumberInput
                   value={numberMin}
-                  onChange={e => setNumberMin(parseIntegerInput(e.target.value, 0))}
+                  fallback={0}
+                  allowNegative
+                  onChange={setNumberMin}
                   className="nb-input w-28 text-sm"
                 />
               </div>
               <div className="flex items-center gap-2">
                 <label className="text-sm nb-text-secondary">{t('tools.randomGenerator.max')}:</label>
-                <input
-                  type="number"
+                <NumberInput
                   value={numberMax}
-                  onChange={e => setNumberMax(parseIntegerInput(e.target.value, 100))}
+                  fallback={100}
+                  allowNegative
+                  onChange={setNumberMax}
                   className="nb-input w-28 text-sm"
                 />
               </div>
@@ -410,12 +415,12 @@ export const RandomGeneratorTool: React.FC<ToolComponentProps> = ({
           <div className="flex items-center gap-4 flex-wrap flex-shrink-0">
             <div className="flex items-center gap-2">
               <label className="text-sm nb-text-secondary">{t('tools.randomGenerator.count')}:</label>
-              <input
-                type="number"
+              <NumberInput
                 min={1}
                 max={100}
                 value={count}
-                onChange={e => setCount(parseClampedIntegerInput(e.target.value, 1, 100, 1))}
+                fallback={1}
+                onChange={setCount}
                 className="nb-input w-20 text-sm"
               />
             </div>

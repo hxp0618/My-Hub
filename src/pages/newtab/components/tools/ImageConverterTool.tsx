@@ -8,6 +8,7 @@ import JSZip from 'jszip';
 import i18n from '../../../../i18n';
 import { ToolCard } from '../../../../components/ToolCard';
 import { Modal } from '../../../../components/Modal';
+import { NumberInput } from '../../../../components/NumberInput';
 import { TOOL_METADATA, ToolId, ToolComponentProps } from '../../../../types/tools';
 import { useCopyToClipboard } from '../../../../hooks/useCopyToClipboard';
 
@@ -867,7 +868,7 @@ export default function ImageConverterTool({ isExpanded, onToggleExpand }: ToolC
     setBatchState(null);
   };
 
-  const handleWidthChange = (value: string) => {
+  const handleWidthChange = (value: string | number) => {
     const width = parseResizeDimension(value);
     if (selectedImage && options.resize.maintainAspectRatio) {
       const { height } = width > 0
@@ -879,7 +880,7 @@ export default function ImageConverterTool({ isExpanded, onToggleExpand }: ToolC
     }
   };
 
-  const handleHeightChange = (value: string) => {
+  const handleHeightChange = (value: string | number) => {
     const height = parseResizeDimension(value);
     if (selectedImage && options.resize.maintainAspectRatio) {
       const { width } = height > 0
@@ -1210,12 +1211,13 @@ export default function ImageConverterTool({ isExpanded, onToggleExpand }: ToolC
                   </label>
                   {options.targetSize.enabled && (
                     <div className="mt-2 pl-6">
-                      <input
-                        type="number"
-                        min="1"
+                      <NumberInput
+                        min={1}
                         max={MAX_TARGET_SIZE_KB}
-                        value={options.targetSize.kilobytes || ''}
-                        onChange={(e) => setOptions(prev => ({ ...prev, targetSize: { ...prev.targetSize, kilobytes: parseTargetSizeKilobytes(e.target.value) } }))}
+                        value={options.targetSize.kilobytes}
+                        allowEmpty
+                        emptyValue={0}
+                        onChange={(nextValue) => setOptions(prev => ({ ...prev, targetSize: { ...prev.targetSize, kilobytes: parseTargetSizeKilobytes(nextValue) } }))}
                         placeholder={t('tools.imageConverter.targetSizePlaceholder')}
                         className="nb-input w-32 text-sm py-1 px-2"
                       />
@@ -1244,9 +1246,27 @@ export default function ImageConverterTool({ isExpanded, onToggleExpand }: ToolC
                 {options.resize.enabled && (
                   <div className="mt-2 pl-6 space-y-2">
                     <div className="flex items-center gap-2">
-                      <input type="number" value={options.resize.width || ''} onChange={(e) => handleWidthChange(e.target.value)} placeholder={t('tools.imageConverter.width')} className="nb-input w-20 text-sm py-1 px-2" />
+                      <NumberInput
+                        min={1}
+                        max={MAX_RESIZE_DIMENSION}
+                        value={options.resize.width}
+                        allowEmpty
+                        emptyValue={0}
+                        onChange={handleWidthChange}
+                        placeholder={t('tools.imageConverter.width')}
+                        className="nb-input w-20 text-sm py-1 px-2"
+                      />
                       <span className="nb-text-secondary">×</span>
-                      <input type="number" value={options.resize.height || ''} onChange={(e) => handleHeightChange(e.target.value)} placeholder={t('tools.imageConverter.height')} className="nb-input w-20 text-sm py-1 px-2" />
+                      <NumberInput
+                        min={1}
+                        max={MAX_RESIZE_DIMENSION}
+                        value={options.resize.height}
+                        allowEmpty
+                        emptyValue={0}
+                        onChange={handleHeightChange}
+                        placeholder={t('tools.imageConverter.height')}
+                        className="nb-input w-20 text-sm py-1 px-2"
+                      />
                     </div>
                     <label className="flex items-center gap-2 text-xs nb-text-secondary">
                       <input type="checkbox" checked={options.resize.maintainAspectRatio} onChange={(e) => setOptions(prev => ({ ...prev, resize: { ...prev.resize, maintainAspectRatio: e.target.checked } }))} className="h-4 w-4 border-2 border-[color:var(--nb-border)] rounded-sm accent-[color:var(--nb-border)]" />

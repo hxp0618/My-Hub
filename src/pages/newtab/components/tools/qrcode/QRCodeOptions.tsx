@@ -1,12 +1,27 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  DEFAULT_QRCODE_OPTIONS,
   QR_CODE_MARGIN_RANGE,
   QR_CODE_SIZES,
   parseQRCodeMargin,
   parseQRCodeSize,
 } from '../../../../../types/qrcode';
 import type { QRCodeOptions as QRCodeOptionsType } from '../../../../../types/qrcode';
+
+type ColorOptionKey = 'foregroundColor' | 'backgroundColor';
+
+export const normalizeHexColor = (value: string): string | null => {
+  const trimmed = value.trim();
+  const match = trimmed.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/);
+  if (!match) return null;
+
+  const digits = match[1].toLowerCase();
+  if (digits.length === 3) {
+    return `#${digits[0]}${digits[0]}${digits[1]}${digits[1]}${digits[2]}${digits[2]}`;
+  }
+  return `#${digits}`;
+};
 
 interface QRCodeOptionsProps {
   options: QRCodeOptionsType;
@@ -15,10 +30,46 @@ interface QRCodeOptionsProps {
 
 export const QRCodeOptions: React.FC<QRCodeOptionsProps> = ({ options, onChange }) => {
   const { t } = useTranslation();
+  const [editingColor, setEditingColor] = useState<ColorOptionKey | null>(null);
+  const [colorDraft, setColorDraft] = useState('');
 
   const handleChange = <K extends keyof QRCodeOptionsType>(key: K, value: QRCodeOptionsType[K]) => {
     onChange({ ...options, [key]: value });
   };
+
+  const handleColorPickerChange = (key: ColorOptionKey, value: string) => {
+    if (editingColor === key) {
+      setEditingColor(null);
+    }
+    handleChange(key, value);
+  };
+
+  const handleColorTextFocus = (key: ColorOptionKey) => {
+    setEditingColor(key);
+    setColorDraft(options[key]);
+  };
+
+  const handleColorTextChange = (key: ColorOptionKey, value: string) => {
+    setEditingColor(key);
+    setColorDraft(value);
+    const normalized = normalizeHexColor(value);
+    if (normalized) {
+      handleChange(key, normalized);
+    }
+  };
+
+  const handleColorTextBlur = () => {
+    setEditingColor(null);
+  };
+
+  const handleColorTextKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      setEditingColor(null);
+    }
+  };
+
+  const safeForegroundColor = normalizeHexColor(options.foregroundColor) ?? DEFAULT_QRCODE_OPTIONS.foregroundColor;
+  const safeBackgroundColor = normalizeHexColor(options.backgroundColor) ?? DEFAULT_QRCODE_OPTIONS.backgroundColor;
 
   return (
     <div className="space-y-3">
@@ -80,14 +131,17 @@ export const QRCodeOptions: React.FC<QRCodeOptionsProps> = ({ options, onChange 
         <div className="flex-1 flex items-center gap-2">
           <input
             type="color"
-            value={options.foregroundColor}
-            onChange={e => handleChange('foregroundColor', e.target.value)}
+            value={safeForegroundColor}
+            onChange={e => handleColorPickerChange('foregroundColor', e.target.value)}
             className="w-8 h-8 rounded cursor-pointer nb-border"
           />
           <input
             type="text"
-            value={options.foregroundColor}
-            onChange={e => handleChange('foregroundColor', e.target.value)}
+            value={editingColor === 'foregroundColor' ? colorDraft : options.foregroundColor}
+            onFocus={() => handleColorTextFocus('foregroundColor')}
+            onChange={e => handleColorTextChange('foregroundColor', e.target.value)}
+            onBlur={handleColorTextBlur}
+            onKeyDown={handleColorTextKeyDown}
             className="nb-input flex-1 text-sm"
           />
         </div>
@@ -101,14 +155,17 @@ export const QRCodeOptions: React.FC<QRCodeOptionsProps> = ({ options, onChange 
         <div className="flex-1 flex items-center gap-2">
           <input
             type="color"
-            value={options.backgroundColor}
-            onChange={e => handleChange('backgroundColor', e.target.value)}
+            value={safeBackgroundColor}
+            onChange={e => handleColorPickerChange('backgroundColor', e.target.value)}
             className="w-8 h-8 rounded cursor-pointer nb-border"
           />
           <input
             type="text"
-            value={options.backgroundColor}
-            onChange={e => handleChange('backgroundColor', e.target.value)}
+            value={editingColor === 'backgroundColor' ? colorDraft : options.backgroundColor}
+            onFocus={() => handleColorTextFocus('backgroundColor')}
+            onChange={e => handleColorTextChange('backgroundColor', e.target.value)}
+            onBlur={handleColorTextBlur}
+            onKeyDown={handleColorTextKeyDown}
             className="nb-input flex-1 text-sm"
           />
         </div>

@@ -30,7 +30,7 @@ interface ScheduledTaskModalProps {
  */
 const DateTimePicker: React.FC<{
   value: number | undefined;
-  onChange: (timestamp: number) => void;
+  onChange: (timestamp: number | undefined) => void;
   minDate?: Date;
 }> = ({ value, onChange, minDate }) => {
   // 转换时间戳为本地日期时间字符串
@@ -48,7 +48,7 @@ const DateTimePicker: React.FC<{
 
   // 最小日期时间
   const minDateTime = useMemo(() => {
-    const min = minDate || new Date();
+    const min = new Date(minDate ? minDate.getTime() : Date.now());
     min.setMinutes(min.getMinutes() + 2); // 至少 2 分钟后
     const year = min.getFullYear();
     const month = String(min.getMonth() + 1).padStart(2, '0');
@@ -59,6 +59,10 @@ const DateTimePicker: React.FC<{
   }, [minDate]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.value) {
+      onChange(undefined);
+      return;
+    }
     const dateTime = new Date(e.target.value);
     if (!isNaN(dateTime.getTime())) {
       onChange(dateTime.getTime());
