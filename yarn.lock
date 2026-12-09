@@ -4356,7 +4356,7 @@ vite@*, "vite@^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0", "vite@^
   optionalDependencies:
     fsevents "~2.3.3"
 
-vitest@^4.1.8, vitest@4.1.10:
+vitest@^4.1.10, vitest@4.1.10:
   version "4.1.10"
   resolved "https://registry.npmmirror.com/vitest/-/vitest-4.1.10.tgz"
   integrity sha512-R9jUTe5S4Qb0HCd4TNqpC7oGcrMssMRGXLW80ubjWsW9VH5GF8y1Y0SFLY9AbqSk6nt0PnOx4H4WNJYZ13GUPw==
