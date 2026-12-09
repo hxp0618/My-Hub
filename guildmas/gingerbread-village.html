@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121c30">
+  <title>Gingerbread Village | 12 Days of Guildmas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --night: #121c30;
+      --sky: #243952;
+      --cream: #fff2d9;
+      --muted: #c5d6e3;
+      --gold: #ffdd91;
+      --mint: #a9e3d0;
+      --edge: #526681;
+      --radius: 12px;
+      --shadow: 6px 6px 0 #091223;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--night);
+      color: var(--cream);
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+    main { width: min(100% - 2rem, 64rem); margin: auto; }
+    header { padding: clamp(1.75rem, 4vw, 3rem) 0 1.65rem; text-align: center; }
+    .edition, .postmark, .label, footer {
+      font-size: .69rem;
+      font-weight: 750;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+    .edition { display: flex; align-items: center; justify-content: center; gap: .75rem; color: var(--mint); }
+    .edition::before, .edition::after { content: ""; width: clamp(1rem, 5vw, 3rem); height: 1px; background: var(--edge); }
+    h1 {
+      margin: .35rem 0 .5rem;
+      font: 700 clamp(2.35rem, 7vw, 5rem)/1 Georgia, serif;
+      letter-spacing: -.045em;
+    }
+    header p, .status, footer { margin: 0; color: var(--muted); }
+    header p { max-width: 34ch; margin-inline: auto; }
+    .frame { overflow: hidden; border: 2px solid var(--edge); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .scene {
+      --scene-height: clamp(22rem, 50vw, 32rem);
+      position: relative;
+      isolation: isolate;
+      height: var(--scene-height);
+      background: var(--sky);
+    }
+    .landscape, .flakes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .postmark { position: absolute; top: 1.2rem; left: 1.35rem; color: var(--muted); }
+    .postmark strong { display: block; color: var(--cream); }
+    .moon { position: absolute; width: clamp(3.5rem, 10vw, 6rem); top: 8%; right: 9%; color: var(--gold); }
+    .sprite { position: absolute; width: 0; height: 0; }
+    .cottages { position: absolute; inset: auto 7% 16%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+    .cottage { position: relative; width: min(100%, 14rem); margin-inline: auto; text-align: center; }
+    .cottage:nth-child(2) { transform: translateY(-13%); --roof: #965347; --icing: #a9e3d0; --drop: #f6bd79; }
+    .cottage:nth-child(3) { transform: translateY(3%); --roof: #80546f; --icing: #e4afd4; --drop: #b5e0d2; }
+    .cottage-name {
+      display: block;
+      margin: -.7rem auto 0;
+      width: max-content;
+      max-width: 100%;
+      padding: .2rem .65rem;
+      border: 1px solid #798da4;
+      border-radius: 4px;
+      background: var(--night);
+      color: var(--cream);
+      font-size: clamp(.625rem, 1.35vw, .875rem);
+      font-weight: 700;
+    }
+    .house { position: relative; }
+    .house svg { display: block; width: 100%; height: auto; }
+    button { font: inherit; cursor: pointer; }
+    button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 0 2px var(--night); }
+    .window {
+      position: absolute;
+      top: 60%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      display: grid;
+      place-items: center;
+      width: 29%;
+      height: 29%;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+    }
+    .pane {
+      width: 75%;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 3px solid #fff2d9;
+      border-radius: 45% 45% 15% 15%;
+      background: #26304b;
+      color: #9d7d83;
+      box-shadow: 0 2px 0 2px #5e352f;
+    }
+    .pane svg { width: 100%; height: 100%; }
+    .window[aria-pressed="true"] .pane {
+      background: #ffe19a;
+      color: #954a3b;
+      box-shadow: 0 0 0 3px #d89059, 0 0 0 6px #e69d654d;
+    }
+    .candy { position: absolute; width: clamp(1.55rem, 5.5vw, 3.5rem); bottom: 11%; left: 7%; }
+    .candy.right { left: auto; right: 7%; bottom: 9%; transform: scaleX(-1) rotate(-10deg); }
+    .flakes { overflow: hidden; }
+    .flake {
+      position: absolute;
+      top: 0;
+      left: var(--x);
+      width: var(--size);
+      height: var(--size);
+      border-radius: 50%;
+      background: white;
+      opacity: var(--opacity);
+      animation: snow var(--time) linear var(--delay) infinite;
+    }
+    @keyframes snow {
+      from { transform: translate3d(0, -1rem, 0); }
+      to { transform: translate3d(var(--drift), calc(var(--scene-height) + 1rem), 0); }
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .65rem 1rem;
+      padding: .75rem clamp(.75rem, 3vw, 1.25rem);
+      border-top: 2px solid var(--edge);
+    }
+    .label { display: block; color: var(--mint); }
+    .snow-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      min-height: 44px;
+      padding: .35rem .65rem;
+      border: 2px solid var(--edge);
+      border-radius: 8px;
+      background: var(--sky);
+      color: var(--cream);
+      font-size: .875rem;
+      font-weight: 700;
+    }
+    .snow-toggle svg { width: 1rem; height: 1rem; color: var(--mint); }
+    .snow-toggle[aria-pressed="true"] { border-color: var(--mint); }
+    .snow-state { min-width: 3ch; color: var(--mint); }
+    .status { font-size: .875rem; }
+    footer { padding: 1.15rem 0 1.3rem; text-align: center; }
+    [hidden] { display: none !important; }
+
+    @media (hover: hover) {
+      .window:hover .pane { outline: 2px solid var(--cream); outline-offset: 3px; }
+      .snow-toggle:hover { background: #324b65; }
+    }
+    @media (max-width: 560px) {
+      .scene { --scene-height: clamp(19rem, 92vw, 25rem); }
+      .cottages { inset-inline: 2%; bottom: 22%; }
+      .cottage-name { margin-top: -.3rem; padding-inline: .32rem; }
+      .postmark { top: 1rem; left: .85rem; }
+      .controls { column-gap: .5rem; }
+      .snow-toggle { padding-inline: .45rem; }
+    }
+  </style>
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <pattern id="stars" width="145" height="107" patternUnits="userSpaceOnUse">
+        <path d="M23 25h1m43 55h1m48-63h1m12 64h1m-90 22h1" stroke="#a9bfd4" stroke-width="2" stroke-linecap="round"/>
+      </pattern>
+      <symbol id="fir" viewBox="0 0 76 130">
+        <path d="M32 94h12v29H32z" fill="#54708a"/>
+        <path d="M38 0 64 47H52l19 29H56l20 30H0l20-30H5l19-29H12z" fill="currentColor"/>
+        <path d="m38 8-13 25q14-9 26 0zm-18 47-8 13q13 1 25-8 11 4 24 4l-6-9q-19 2-35 0z" fill="#b2cbda" opacity=".65"/>
+      </symbol>
+      <symbol id="star" viewBox="0 0 24 24">
+        <path d="M12 0c1.5 8.2 3.8 10.5 12 12-8.2 1.5-10.5 3.8-12 12C10.5 15.8 8.2 13.5 0 12 8.2 10.5 10.5 8.2 12 0Z" fill="currentColor"/>
+      </symbol>
+      <symbol id="cane" viewBox="0 0 54 98">
+        <path d="M15 84V28a15 15 0 0 1 30 0v7" fill="none" stroke="#743b4b" stroke-width="16" stroke-linecap="round"/>
+        <path d="M15 84V28a15 15 0 0 1 30 0v7" fill="none" stroke="#fff5e4" stroke-width="12" stroke-linecap="round"/>
+        <path d="M15 84V28a15 15 0 0 1 30 0v7" fill="none" stroke="#bd4661" stroke-width="12" stroke-dasharray="7 8"/>
+        <ellipse cx="15" cy="91" rx="14" ry="4" fill="#b0c5d4"/>
+      </symbol>
+      <symbol id="gumdrop" viewBox="0 0 26 24">
+        <path d="M2 17 5 8a9 9 0 0 1 16 0l3 9q2 5-4 5H6q-6 0-4-5Z" fill="currentColor" stroke="#72506a" stroke-width="2"/>
+        <path d="M8 12h1m3-5h1m3 8h1" stroke="#fff6e5" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="house" viewBox="0 0 200 200">
+        <ellipse cx="100" cy="182" rx="91" ry="13" fill="#a1b8c9"/>
+        <path d="M141 32h26v52h-26z" fill="#a65b43" stroke="#613731" stroke-width="4"/>
+        <path d="M137 33v-9h34v8q-1 9-9 6-5 5-11 0-10 4-14-5Z" fill="#fff3e0"/>
+        <path d="M34 87 100 45l66 42v85H34Z" fill="#ba7952" stroke="#613731" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M45 95v72m110-72v72" stroke="#e3aa76" stroke-width="3" stroke-linecap="round"/>
+        <path d="M21 96 95 25a8 8 0 0 1 10 0l74 71a8 8 0 0 1-11 11l-68-63-68 63a8 8 0 0 1-11-11Z" fill="var(--roof, #a34851)" stroke="#613731" stroke-width="4"/>
+        <path d="M22 94 93 24a10 10 0 0 1 14 0l71 70-8 2q-8 7-15-4-10 0-16-12-10 0-15-12-10 0-16-13l-8-7-8 7q-6 13-16 13-5 12-15 12-6 12-16 12-7 11-15 4Z" fill="#fff3e0"/>
+        <path d="M99 66c-7-9-17 2-8 9l8 7 8-7c10-8 0-18-8-9Z" fill="var(--drop, #e88c91)" stroke="#633c3e" stroke-width="2"/>
+        <path d="M58 118h4m-7 18h4m4 15h4m72-33h4m-2 18h4m-13 15h4" stroke="var(--icing, #f3b5ab)" stroke-width="6" stroke-linecap="round"/>
+        <path d="M86 176v-18a14 14 0 0 1 28 0v18Z" fill="#864b41" stroke="#ffe8ca" stroke-width="3"/>
+        <circle cx="105" cy="164" r="2.5" fill="#ffd88b"/>
+        <path d="M27 178q5-10 18-6 10-5 23 1 12-3 18 1h28q6-4 18-1 12-6 24-1 12-4 18 6l-5 5H31Z" fill="#fff3e0"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <main>
+    <header>
+      <div class="edition">12 Days of Guildmas</div>
+      <h1>Gingerbread Village</h1>
+      <p>Stop by after dark and tap the cottage windows to light up the village.</p>
+    </header>
+
+    <section class="frame" aria-label="Interactive gingerbread village" aria-describedby="scene-description">
+      <p id="scene-description" hidden>Three snow-covered cottages stand under a crescent moon. Candy canes frame a winding gumdrop path.</p>
+      <div class="scene">
+        <svg class="landscape" aria-hidden="true" viewBox="0 0 1000 510" preserveAspectRatio="none">
+          <path d="M0 0h1000v300H0z" fill="url(#stars)"/>
+          <g color="#dfebf5">
+            <use href="#star" x="225" y="61" width="18" height="18"/>
+            <use href="#star" x="440" y="112" width="14" height="14"/>
+            <use href="#star" x="625" y="49" width="23" height="23"/>
+            <use href="#star" x="760" y="128" width="12" height="12"/>
+            <use href="#star" x="937" y="78" width="14" height="14"/>
+          </g>
+          <path d="M0 319Q111 203 248 250T521 244q105-58 250 2t229 20v244H0Z" fill="#627e9b"/>
+          <path d="M0 334q164-109 330-41t308 0q157-61 362 9v208H0Z" fill="#91aec5"/>
+          <g color="#426983">
+            <use href="#fir" x="12" y="200" width="77" height="132"/>
+            <use href="#fir" x="76" y="235" width="54" height="92"/>
+            <use href="#fir" x="303" y="225" width="52" height="89"/>
+            <use href="#fir" x="648" y="201" width="63" height="108"/>
+            <use href="#fir" x="869" y="214" width="59" height="101"/>
+            <use href="#fir" x="917" y="177" width="83" height="142"/>
+          </g>
+          <path d="M0 330q140-40 293-4t245-5q163-56 462-3v192H0Z" fill="#dfeaf1"/>
+          <path d="M0 432q148-38 312-10t355-9q164-35 333 4v93H0Z" fill="#eff4f8"/>
+          <path d="M525 365q-45 22 18 44 63 24-63 49-75 15-105 52h142q6-14 50-34 128-58 8-76-57-9-36-35Z" fill="#c4d6e3"/>
+          <path d="M19 420q65-11 118-4m615 32q75-18 144-12M25 471q109-27 221-13m537 30q96-20 190-9" fill="none" stroke="#c4d6e3" stroke-width="2" stroke-linecap="round"/>
+          <use href="#gumdrop" x="505" y="398" width="22" height="21" color="#eba376"/>
+          <use href="#gumdrop" x="563" y="391" width="23" height="21" color="#9ac9ae"/>
+          <use href="#gumdrop" x="601" y="422" width="27" height="25" color="#eaa4bd"/>
+          <use href="#gumdrop" x="534" y="431" width="26" height="24" color="#c0abd6"/>
+          <use href="#gumdrop" x="546" y="469" width="31" height="28" color="#f0c680"/>
+          <use href="#gumdrop" x="454" y="458" width="31" height="28" color="#9ac9ae"/>
+          <use href="#gumdrop" x="361" y="478" width="34" height="32" color="#eaa4bd"/>
+        </svg>
+        <div class="postmark"><strong>The North Pole</strong>Winter postcard</div>
+        <svg class="moon" aria-hidden="true" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="47" fill="none" stroke="#8b836c" stroke-dasharray="1 6" stroke-linecap="round"/>
+          <path d="M66 19a34 34 0 1 0 15 47 35 35 0 0 1-15-47Z" fill="currentColor"/>
+          <use href="#star" x="68" y="37" width="19" height="19"/>
+        </svg>
+
+        <div class="cottages">
+          <div class="cottage">
+            <div class="house">
+              <svg aria-hidden="true" viewBox="0 0 200 200"><use href="#house"/></svg>
+              <button class="window" type="button" aria-label="Peppermint Cottage window" aria-pressed="true">
+                <span class="pane"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 0v40M0 23h40" stroke="currentColor" stroke-width="3"/></svg></span>
+              </button>
+            </div>
+            <span class="cottage-name">Peppermint</span>
+          </div>
+          <div class="cottage">
+            <div class="house">
+              <svg aria-hidden="true" viewBox="0 0 200 200"><use href="#house"/></svg>
+              <button class="window" type="button" aria-label="Sugarplum Cottage window" aria-pressed="false">
+                <span class="pane"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 0v40M0 23h40" stroke="currentColor" stroke-width="3"/></svg></span>
+              </button>
+            </div>
+            <span class="cottage-name">Sugarplum</span>
+          </div>
+          <div class="cottage">
+            <div class="house">
+              <svg aria-hidden="true" viewBox="0 0 200 200"><use href="#house"/></svg>
+              <button class="window" type="button" aria-label="Gumdrop Cottage window" aria-pressed="true">
+                <span class="pane"><svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 0v40M0 23h40" stroke="currentColor" stroke-width="3"/></svg></span>
+              </button>
+            </div>
+            <span class="cottage-name">Gumdrop</span>
+          </div>
+        </div>
+        <svg class="candy" aria-hidden="true" viewBox="0 0 54 98"><use href="#cane"/></svg>
+        <svg class="candy right" aria-hidden="true" viewBox="0 0 54 98"><use href="#cane"/></svg>
+        <div class="flakes" aria-hidden="true" hidden></div>
+      </div>
+
+      <div class="controls">
+        <div>
+          <span class="label">Village lights</span>
+          <p class="status" role="status">2 of 3 cottages lit</p>
+        </div>
+        <button class="snow-toggle" type="button" aria-pressed="false">
+          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M10 2v16M3 6l14 8M3 14l14-8M7.5 3.5 10 6l2.5-2.5M7.5 16.5 10 14l2.5 2.5"/>
+          </svg>
+          Falling snow <span class="snow-state" aria-hidden="true">Off</span>
+        </button>
+      </div>
+    </section>
+    <footer><span aria-hidden="true">✦</span> The Guildmas Winter Collection <span aria-hidden="true">✦</span></footer>
+  </main>
+
+  <script>
+    const windows = [...document.querySelectorAll(".window")];
+    const status = document.querySelector(".status");
+    const isPressed = button => button.getAttribute("aria-pressed") === "true";
+
+    for (const button of windows) {
+      button.addEventListener("click", () => {
+        button.setAttribute("aria-pressed", String(!isPressed(button)));
+        status.textContent = `${windows.filter(isPressed).length} of ${windows.length} cottages lit`;
+      });
+    }
+
+    const snowToggle = document.querySelector(".snow-toggle");
+    const snowState = snowToggle.querySelector(".snow-state");
+    const flakes = document.querySelector(".flakes");
+    const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+
+    for (let i = 0; i < 56; i++) {
+      const flake = document.createElement("span");
+      const time = 8 + Math.random() * 8;
+      flake.className = "flake";
+      flake.style.cssText = [
+        `--x:${Math.random() * 100}%`, `--size:${2 + Math.random() * 3}px`,
+        `--opacity:${.35 + Math.random() * .5}`, `--time:${time}s`,
+        `--delay:${-time * Math.random()}s`, `--drift:${Math.random() * 50 - 25}px`,
+      ].join(";");
+      flakes.append(flake);
+    }
+
+    function setSnow(enabled) {
+      snowToggle.setAttribute("aria-pressed", String(enabled));
+      snowState.textContent = enabled ? "On" : "Off";
+      flakes.hidden = !enabled;
+    }
+
+    setSnow(!motionPreference.matches);
+    snowToggle.addEventListener("click", () => setSnow(!isPressed(snowToggle)));
+    motionPreference.addEventListener("change", event => {
+      if (event.matches) setSnow(false);
+    });
+  </script>
+</body>
+</html>
